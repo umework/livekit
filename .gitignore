@@ -27,3 +27,6 @@ proto/
 .idea/
 
 dist/
+
+# Local secrets / tunnel config
+frpc.toml

@@ -1,0 +1,20 @@
+# LiveKit config optimized for frp reverse proxy
+# Set node_ip to your frps server's public IP so ICE candidates point to frps.
+port: 7880
+
+bind_addresses:
+  - "127.0.0.1"
+
+keys:
+  devkey: secret
+
+rtc:
+  tcp_port: 7881
+  # Single UDP mux port — easier to expose via one frp UDP proxy
+  udp_port: 7882
+  use_external_ip: false
+  node_ip: "106.54.225.113"
+  allow_tcp_fallback: true
+
+logging:
+  level: info
