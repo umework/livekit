@@ -1,0 +1,40 @@
+# frpc client config — copy to frpc.toml and fill in your frps details
+# Docs: https://gofrp.org/en/docs/
+
+serverAddr = "YOUR_FRPS_HOST"
+serverPort = 7000
+# auth.token = "YOUR_FRPS_TOKEN"
+
+# --- LiveKit required proxies ---
+
+# HTTP / WebSocket signaling
+[[proxies]]
+name = "livekit-http"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 7880
+remotePort = 7880
+
+# WebRTC TCP fallback
+[[proxies]]
+name = "livekit-rtc-tcp"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 7881
+remotePort = 7881
+
+# WebRTC UDP media (single mux port from config-frp.yaml)
+[[proxies]]
+name = "livekit-rtc-udp"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 7882
+remotePort = 7882
+
+# Optional: expose more UDP ports if you switch to port_range instead of udp_port
+# [[proxies]]
+# name = "livekit-udp-50000"
+# type = "udp"
+# localIP = "127.0.0.1"
+# localPort = 50000
+# remotePort = 50000
