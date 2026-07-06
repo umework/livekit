@@ -30,3 +30,4 @@ dist/
 
 # Local secrets / tunnel config
 frpc.toml
+frpc-welive.toml

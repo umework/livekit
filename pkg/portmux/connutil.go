@@ -1,35 +1,27 @@
 package portmux
 
 import (
+	"bufio"
 	"io"
 	"net"
-	"sync"
 )
 
 type peekedConn struct {
 	net.Conn
-	peeked []byte
-	readMu sync.Mutex
+	br *bufio.Reader
 }
 
-func newPeekedConn(conn net.Conn, peeked []byte) *peekedConn {
-	return &peekedConn{Conn: conn, peeked: append([]byte(nil), peeked...)}
+func wrapPeekConn(conn net.Conn) (net.Conn, tcpProtocol, error) {
+	br := bufio.NewReader(conn)
+	peek, err := br.Peek(peekSize)
+	if err != nil && err != io.EOF {
+		return nil, tcpProtoICE, err
+	}
+	return &peekedConn{Conn: conn, br: br}, classifyTCP(peek), nil
 }
 
 func (c *peekedConn) Read(b []byte) (int, error) {
-	c.readMu.Lock()
-	defer c.readMu.Unlock()
-
-	if len(c.peeked) > 0 {
-		n := copy(b, c.peeked)
-		c.peeked = c.peeked[n:]
-		if n < len(b) {
-			m, err := c.Conn.Read(b[n:])
-			return n + m, err
-		}
-		return n, nil
-	}
-	return c.Conn.Read(b)
+	return c.br.Read(b)
 }
 
 type singleConnListener struct {

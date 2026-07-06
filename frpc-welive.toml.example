@@ -1,0 +1,24 @@
+# frpc for welive-server single-port deployment (48443 TCP + UDP)
+# Copy to frpc-welive.toml and set auth.token
+#
+#   cp frpc-welive.toml.example frpc-welive.toml
+
+serverAddr = "106.54.225.113"
+serverPort = 17000
+auth.token = "YOUR_FRPS_TOKEN"
+
+# HTTP + WebSocket + ICE/TCP + TURN/TLS (all demuxed on local 48443)
+[[proxies]]
+name = "welive-tcp"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 48443
+remotePort = 48443
+
+# SFU UDP + TURN/STUN UDP (demuxed on local 48443)
+[[proxies]]
+name = "welive-udp"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 48443
+remotePort = 48443

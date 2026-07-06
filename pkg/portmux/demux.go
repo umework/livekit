@@ -49,20 +49,18 @@ func (d *tcpDemux) acceptLoop() {
 			logger.Warnw("portmux tcp demux accept failed", err)
 			continue
 		}
-
 		go d.routeConn(conn)
 	}
 }
 
 func (d *tcpDemux) routeConn(conn net.Conn) {
-	peek, err := readPeek(conn)
+	wrapped, proto, err := wrapPeekConn(conn)
 	if err != nil {
 		_ = conn.Close()
 		return
 	}
 
-	wrapped := newPeekedConn(conn, peek)
-	switch classifyTCP(peek) {
+	switch proto {
 	case tcpProtoHTTP:
 		if !d.httpLn.push(wrapped) {
 			_ = wrapped.Close()
