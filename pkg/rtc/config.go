@@ -19,6 +19,7 @@ import (
 	"github.com/pion/webrtc/v4"
 
 	"github.com/livekit/livekit-server/pkg/config"
+	"github.com/livekit/livekit-server/pkg/portmux"
 	"github.com/livekit/livekit-server/pkg/sfu/buffer"
 	act "github.com/livekit/livekit-server/pkg/sfu/rtpextension/abscapturetime"
 	dd "github.com/livekit/livekit-server/pkg/sfu/rtpextension/dependencydescriptor"
@@ -61,9 +62,15 @@ type DirectionConfig struct {
 
 func NewWebRTCConfig(conf *config.Config) (*WebRTCConfig, error) {
 	rtcConf := conf.RTC
+	adjusted := rtcConf.RTCConfig
+	portmux.AdjustRTCConfig(&adjusted)
 
-	webRTCConfig, err := rtcconfig.NewWebRTCConfig(&rtcConf.RTCConfig, conf.Development)
+	webRTCConfig, err := rtcconfig.NewWebRTCConfig(&adjusted, conf.Development)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := portmux.InjectRTC(conf, webRTCConfig); err != nil {
 		return nil, err
 	}
 

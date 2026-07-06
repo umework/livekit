@@ -1,0 +1,29 @@
+# portmux examples
+#
+# TCP merged (HTTP + ICE/TCP on one port):
+#   port == rtc.tcp_port
+#
+# UDP merged (SFU + TURN/STUN on one port):
+#   rtc.udp_port == turn.udp_port (and relay single-port if used)
+
+port: 7880
+bind_addresses:
+  - "127.0.0.1"
+
+rtc:
+  tcp_port: 7880
+  udp_port: 7882
+  node_ip: 127.0.0.1
+
+turn:
+  enabled: true
+  domain: localhost
+  udp_port: 7882
+  relay_range_start: 7882
+  relay_range_end: 7882
+  external_tls: true
+
+keys:
+  devkey: secret
+
+development: true

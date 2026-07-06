@@ -32,6 +32,7 @@ import (
 	"github.com/livekit/protocol/tracer/jaeger"
 
 	"github.com/livekit/livekit-server/pkg/config"
+	"github.com/livekit/livekit-server/pkg/portmux"
 	"github.com/livekit/livekit-server/pkg/routing"
 	"github.com/livekit/livekit-server/pkg/rtc"
 	"github.com/livekit/livekit-server/pkg/service"
@@ -299,6 +300,13 @@ func startServer(ctx context.Context, c *cli.Command) error {
 	if err := prometheus.Init(string(currentNode.NodeID()), currentNode.NodeType()); err != nil {
 		return err
 	}
+
+	if _, err := portmux.Init(conf); err != nil {
+		return err
+	}
+	defer func() {
+		_ = portmux.Close()
+	}()
 
 	server, err := service.InitializeServer(conf, currentNode)
 	if err != nil {

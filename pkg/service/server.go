@@ -41,6 +41,7 @@ import (
 	"github.com/livekit/protocol/utils/xtwirp"
 
 	"github.com/livekit/livekit-server/pkg/config"
+	"github.com/livekit/livekit-server/pkg/portmux"
 	"github.com/livekit/livekit-server/pkg/routing"
 	"github.com/livekit/livekit-server/version"
 )
@@ -62,6 +63,7 @@ type LivekitServer struct {
 	running      atomic.Bool
 	doneChan     chan struct{}
 	closedChan   chan struct{}
+	embedOpts    portmux.EmbeddedOpts
 }
 
 func NewLivekitServer(conf *config.Config,
@@ -205,7 +207,19 @@ func (s *LivekitServer) IsRunning() bool {
 	return s.running.Load()
 }
 
+func (s *LivekitServer) HTTPHandler() http.Handler {
+	if s.httpServer == nil {
+		return nil
+	}
+	return s.httpServer.Handler
+}
+
 func (s *LivekitServer) Start() error {
+	return s.StartEmbedded(portmux.EmbeddedOpts{})
+}
+
+func (s *LivekitServer) StartEmbedded(opts portmux.EmbeddedOpts) error {
+	s.embedOpts = opts
 	if s.running.Load() {
 		return errors.New("already running")
 	}
@@ -237,15 +251,30 @@ func (s *LivekitServer) Start() error {
 	listeners := make([]net.Listener, 0)
 	promListeners := make([]net.Listener, 0)
 	debugListeners := make([]net.Listener, 0)
-	for _, addr := range addresses {
-		ln, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.Port))))
+
+	if !opts.SkipHTTPListen {
+		mergedListeners, err := portmux.HTTPListeners(s.config)
 		if err != nil {
 			return err
 		}
-		listeners = append(listeners, ln)
+		if len(mergedListeners) > 0 {
+			listeners = append(listeners, mergedListeners...)
+		} else {
+			for _, addr := range addresses {
+				ln, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.Port))))
+				if err != nil {
+					return err
+				}
+				listeners = append(listeners, ln)
+			}
+		}
+	} else if len(opts.HTTPListeners) > 0 {
+		listeners = append(listeners, opts.HTTPListeners...)
+	}
 
+	for _, addr := range addresses {
 		if s.promServer != nil {
-			ln, err = net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.Prometheus.Port))))
+			ln, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.Prometheus.Port))))
 			if err != nil {
 				return err
 			}
@@ -253,7 +282,7 @@ func (s *LivekitServer) Start() error {
 		}
 
 		if s.debugServer != nil {
-			ln, err = net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.DebugHandler.Port))))
+			ln, err := net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(int(s.config.DebugHandler.Port))))
 			if err != nil {
 				return err
 			}

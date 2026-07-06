@@ -34,6 +34,7 @@ import (
 	"github.com/livekit/protocol/logger/pionlogger"
 
 	"github.com/livekit/livekit-server/pkg/config"
+	"github.com/livekit/livekit-server/pkg/portmux"
 	"github.com/livekit/livekit-server/pkg/telemetry"
 	"github.com/livekit/livekit-server/pkg/telemetry/prometheus"
 )
@@ -135,7 +136,22 @@ func NewTurnServer(conf *config.Config, authHandler turn.AuthHandler, standalone
 			var listener net.Listener
 			var listenerErr error
 
-			if turnConf.ExternalTLS {
+			merged := portmux.TurnListenerForAddress(conf, addr, turnConf.TLSPort, turnConf.UDPPort)
+			if merged.Merged && merged.TLSListener != nil {
+				if turnConf.ExternalTLS {
+					listener = merged.TLSListener
+				} else {
+					cert, err := tls.LoadX509KeyPair(turnConf.CertFile, turnConf.KeyFile)
+					if err != nil {
+						return nil, errors.Wrap(err, "TURN tls cert required")
+					}
+
+					listener = tls.NewListener(merged.TLSListener, &tls.Config{
+						MinVersion:   tls.VersionTLS12,
+						Certificates: []tls.Certificate{cert},
+					})
+				}
+			} else if turnConf.ExternalTLS {
 				listener, listenerErr = net.Listen("tcp", net.JoinHostPort(addr, strconv.Itoa(turnConf.TLSPort)))
 			} else {
 				cert, err := tls.LoadX509KeyPair(turnConf.CertFile, turnConf.KeyFile)
@@ -150,8 +166,11 @@ func NewTurnServer(conf *config.Config, authHandler turn.AuthHandler, standalone
 					})
 			}
 
-			if listenerErr != nil {
+			if listener == nil && listenerErr != nil {
 				return nil, errors.Wrap(listenerErr, "could not listen on TURN TCP port")
+			}
+			if listener == nil {
+				return nil, errors.New("could not listen on TURN TCP port")
 			}
 			if standalone {
 				listener = telemetry.NewListener(listener)
@@ -168,9 +187,16 @@ func NewTurnServer(conf *config.Config, authHandler turn.AuthHandler, standalone
 		}
 
 		if turnConf.UDPPort > 0 {
-			udpListener, err := net.ListenPacket("udp", net.JoinHostPort(addr, strconv.Itoa(turnConf.UDPPort)))
-			if err != nil {
-				return nil, errors.Wrap(err, "could not listen on TURN UDP port")
+			merged := portmux.TurnListenerForAddress(conf, addr, turnConf.TLSPort, turnConf.UDPPort)
+			var udpListener net.PacketConn
+			var err error
+			if merged.Merged && merged.UDPConn != nil {
+				udpListener = merged.UDPConn
+			} else {
+				udpListener, err = net.ListenPacket("udp", net.JoinHostPort(addr, strconv.Itoa(turnConf.UDPPort)))
+				if err != nil {
+					return nil, errors.Wrap(err, "could not listen on TURN UDP port")
+				}
 			}
 
 			if standalone {
