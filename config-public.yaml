@@ -1,0 +1,19 @@
+# Public debugging config — bind all interfaces for port forwarding / tunnel access
+port: 7880
+
+bind_addresses:
+  - "0.0.0.0"
+
+keys:
+  devkey: secret
+
+rtc:
+  tcp_port: 7881
+  # Small UDP range for 4 vCPU dev/testing
+  port_range_start: 50000
+  port_range_end: 50020
+  use_external_ip: true
+  allow_tcp_fallback: true
+
+logging:
+  level: info

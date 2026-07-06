@@ -1,0 +1,31 @@
+# welive-server + LiveKit, all ports merged on 48443 (portmux).
+# node_ip must be your frps public IP so ICE/TURN candidates are reachable.
+
+port: 48443
+
+bind_addresses:
+  - "127.0.0.1"
+
+keys:
+  devkey: secret
+
+rtc:
+  tcp_port: 48443
+  udp_port: 48443
+  use_external_ip: false
+  node_ip: "106.54.225.113"
+  allow_tcp_fallback: true
+
+turn:
+  enabled: true
+  domain: welive.local
+  tls_port: 48443
+  udp_port: 48443
+  relay_range_start: 48443
+  relay_range_end: 48443
+  external_tls: true
+
+logging:
+  level: info
+
+development: true
